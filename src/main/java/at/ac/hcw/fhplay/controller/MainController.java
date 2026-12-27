@@ -4,11 +4,13 @@ import at.ac.hcw.fhplay.model.Playlist;
 import at.ac.hcw.fhplay.model.Song;
 import at.ac.hcw.fhplay.service.Library;
 import at.ac.hcw.fhplay.service.MusicImportService;
+import at.ac.hcw.fhplay.service.PlayerService;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TableCell;
@@ -31,8 +33,12 @@ import java.util.function.Consumer;
  */
 public class MainController {
 
+    private static final String PLAY_SYMBOL = "▶";
+    private static final String PAUSE_SYMBOL = "⏸";
+
     private final MusicImportService musicImportService = new MusicImportService();
     private final Library library = new Library();
+    private final PlayerService playerService = new PlayerService();
 
     @FXML private TableView<Song> songTable;
     @FXML private TableColumn<Song, String> titleColumn;
@@ -41,6 +47,7 @@ public class MainController {
     @FXML private TableColumn<Song, Duration> durationColumn;
     @FXML private Label nowPlayingLabel;
     @FXML private ListView<Playlist> playlistList;
+    @FXML private Button playPauseButton;
     private Consumer<Song> onPlayRequested;
 
     @FXML
@@ -66,15 +73,34 @@ public class MainController {
             row.setOnMouseClicked(event -> {
                 if (event.getButton() == MouseButton.PRIMARY
                         && event.getClickCount() == 2
-                        && !row.isEmpty()
-                        && onPlayRequested != null) {
-                    onPlayRequested.accept(row.getItem());
+                        && !row.isEmpty()) {
+                    if (onPlayRequested != null) {
+                        onPlayRequested.accept(row.getItem());
+                    } else {
+                        playerService.play(row.getItem());
+                    }
                 }
             });
             return row;
         });
-        nowPlayingLabel.setText("Nichts wird abgespielt");
+        bindPlayerControls();
         playlistList.setItems(library.playlists());
+    }
+
+    @FXML
+    private void togglePlayPause() {
+        playerService.togglePlayPause(songTable.getSelectionModel().getSelectedItem());
+    }
+
+    /** Leiste folgt dem PlayerService, statt den Zustand selbst mitzuführen. */
+    private void bindPlayerControls() {
+        playPauseButton.textProperty().bind(
+                playerService.playingProperty().map(playing -> playing ? PAUSE_SYMBOL : PLAY_SYMBOL));
+        playPauseButton.disableProperty().bind(
+                songTable.getSelectionModel().selectedItemProperty().isNull()
+                        .and(playerService.currentSongProperty().isNull()));
+        nowPlayingLabel.textProperty().bind(
+                playerService.currentSongProperty().map(Song::title).orElse("Nichts wird abgespielt"));
     }
 
     public void setOnPlayRequested(Consumer<Song> onPlayRequested) {

@@ -47,7 +47,7 @@
             <padding><Insets top="10" right="16" bottom="10" left="16"/></padding>
             <Label fx:id="nowPlayingLabel" prefWidth="220"/>
             <Button text="⏮"/>
-            <Button text="▶"/>
+            <Button fx:id="playPauseButton" prefWidth="40" onAction="#togglePlayPause"/>
             <Button text="⏭"/>
             <Slider fx:id="progressSlider" HBox.hgrow="ALWAYS"/>
             <Slider fx:id="volumeSlider" value="80" prefWidth="100"/>
