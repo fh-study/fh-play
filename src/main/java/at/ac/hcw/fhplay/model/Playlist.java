@@ -29,7 +29,10 @@ public class Playlist {
     }
 
     public void addSong(Song song) {
-        songs.add(Objects.requireNonNull(song));
+        Objects.requireNonNull(song);
+        if (!songs.contains(song)) {
+            songs.add(song);
+        }
     }
 
     public void removeSong(Song song) {

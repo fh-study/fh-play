@@ -14,8 +14,11 @@ import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -53,6 +56,8 @@ public class MainController {
     @FXML private Label nowPlayingLabel;
     @FXML private ListView<Playlist> playlistList;
     @FXML private Button playPauseButton;
+    @FXML private Button playlistPlayButton;
+    @FXML private Button playlistRemoveSongButton;
     private Consumer<Song> onPlayRequested;
 
     @FXML
@@ -74,9 +79,9 @@ public class MainController {
             }
         });
 
-        SortedList<Song> sortedSongs = new SortedList<>(library.songs());
-        sortedSongs.comparatorProperty().bind(songTable.comparatorProperty());
-        songTable.setItems(sortedSongs);
+        SortedList<Song> librarySongs = new SortedList<>(library.songs());
+        librarySongs.comparatorProperty().bind(songTable.comparatorProperty());
+        songTable.setItems(librarySongs);
         songTable.setRowFactory(table -> {
                         TableRow<Song> row = new TableRow<>() {
                 @Override
@@ -88,6 +93,27 @@ public class MainController {
                     setTooltip(fehlt ? new Tooltip("Datei nicht gefunden") : null);
                 }
             };
+            ContextMenu contextMenu = new ContextMenu();
+            Menu playlistMenu = new Menu("Zu Playlist hinzufügen");
+            contextMenu.getItems().add(playlistMenu);
+            row.setOnContextMenuRequested(event -> {
+                playlistMenu.getItems().clear();
+                for (Playlist playlist : library.playlists()) {
+                    MenuItem item = new MenuItem(playlist.name());
+                    item.setOnAction(action -> {
+                        if (!row.isEmpty()) {
+                            playlist.addSong(row.getItem());
+                        }
+                    });
+                    playlistMenu.getItems().add(item);
+                }
+                if (library.playlists().isEmpty()) {
+                    MenuItem item = new MenuItem("Keine Playlists vorhanden");
+                    item.setDisable(true);
+                    playlistMenu.getItems().add(item);
+                }
+            });
+            row.setContextMenu(contextMenu);
             row.setOnMouseClicked(event -> {
                 if (event.getButton() == MouseButton.PRIMARY
                         && event.getClickCount() == 2
@@ -103,6 +129,25 @@ public class MainController {
         });
         bindPlayerControls();
         playlistList.setItems(library.playlists());
+        playlistList.getSelectionModel().selectedItemProperty().addListener(
+                (observable, altePlaylist, neuePlaylist) -> {
+                    if (neuePlaylist == null) {
+                        SortedList<Song> aktuelleLibrarySongs = new SortedList<>(library.songs());
+                        aktuelleLibrarySongs.comparatorProperty().bind(songTable.comparatorProperty());
+                        songTable.setItems(aktuelleLibrarySongs);
+                        songTable.setPlaceholder(new Label("Noch keine Musik importiert"));
+                    } else {
+                        SortedList<Song> playlistSongs = new SortedList<>(neuePlaylist.songs());
+                        playlistSongs.comparatorProperty().bind(songTable.comparatorProperty());
+                        songTable.setItems(playlistSongs);
+                        songTable.setPlaceholder(new Label("Noch keine Songs in dieser Playlist"));
+                    }
+                });
+        playlistPlayButton.disableProperty().bind(
+                playlistList.getSelectionModel().selectedItemProperty().isNull());
+        playlistRemoveSongButton.disableProperty().bind(
+                playlistList.getSelectionModel().selectedItemProperty().isNull()
+                        .or(songTable.getSelectionModel().selectedItemProperty().isNull()));
     }
 
     @FXML
@@ -198,6 +243,28 @@ public class MainController {
         Playlist ausgewaehlt = playlistList.getSelectionModel().getSelectedItem();
         if (ausgewaehlt != null) {
             library.removePlaylist(ausgewaehlt);
+        }
+    }
+
+    @FXML
+    private void bibliothekAnzeigen() {
+        playlistList.getSelectionModel().clearSelection();
+    }
+
+    @FXML
+    private void playlistSongEntfernen() {
+        Playlist ausgewaehlt = playlistList.getSelectionModel().getSelectedItem();
+        Song song = songTable.getSelectionModel().getSelectedItem();
+        if (ausgewaehlt != null && song != null) {
+            ausgewaehlt.removeSong(song);
+        }
+    }
+
+    @FXML
+    private void playlistAbspielen() {
+        Playlist ausgewaehlt = playlistList.getSelectionModel().getSelectedItem();
+        if (ausgewaehlt != null && !ausgewaehlt.songs().isEmpty()) {
+            playerService.playPlaylist(ausgewaehlt.songs());
         }
     }
 }
