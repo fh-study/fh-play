@@ -2,10 +2,13 @@ package at.ac.hcw.fhplay.controller;
 
 import at.ac.hcw.fhplay.model.Song;
 import at.ac.hcw.fhplay.service.Library;
+import at.ac.hcw.fhplay.service.LibraryStorage;
+
 import at.ac.hcw.fhplay.service.MusicImportService;
 import at.ac.hcw.fhplay.service.PlayerService;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.ListChangeListener;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -14,6 +17,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableView;
 import javafx.scene.input.MouseButton;
 import javafx.stage.Window;
@@ -35,6 +39,7 @@ public class MainController {
 
     private final MusicImportService musicImportService = new MusicImportService();
     private final Library library = new Library();
+        private final LibraryStorage libraryStorage = new LibraryStorage();
     private final PlayerService playerService = new PlayerService();
 
     @FXML private TableView<Song> songTable;
@@ -48,6 +53,10 @@ public class MainController {
 
     @FXML
     private void initialize() {
+                // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
+        libraryStorage.load().forEach(library::addSong);
+        library.songs().addListener((ListChangeListener<Song>) change -> libraryStorage.save(library.songs()));
+
         titleColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().title()));
         artistColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().artist()));
         albumColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().album()));
@@ -65,7 +74,16 @@ public class MainController {
         sortedSongs.comparatorProperty().bind(songTable.comparatorProperty());
         songTable.setItems(sortedSongs);
         songTable.setRowFactory(table -> {
-            TableRow<Song> row = new TableRow<>();
+                        TableRow<Song> row = new TableRow<>() {
+                @Override
+                protected void updateItem(Song song, boolean empty) {
+                    super.updateItem(song, empty);
+                    // gelöschte/verschobene Datei -> Zeile ausgegraut markieren
+                    boolean fehlt = !empty && song != null && LibraryStorage.dateiFehlt(song);
+                    setStyle(fehlt ? "-fx-opacity: 0.5;" : "");
+                    setTooltip(fehlt ? new Tooltip("Datei nicht gefunden") : null);
+                }
+            };
             row.setOnMouseClicked(event -> {
                 if (event.getButton() == MouseButton.PRIMARY
                         && event.getClickCount() == 2
