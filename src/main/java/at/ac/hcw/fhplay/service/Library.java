@@ -1,6 +1,7 @@
 package at.ac.hcw.fhplay.service;
 
 import at.ac.hcw.fhplay.model.Song;
+import java.nio.file.Path;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -16,5 +17,16 @@ public class Library {
 
     public void addSong(Song song) {
         songs.add(song);
+    }
+    
+    /** true, wenn dieselbe Datei schon in der Bibliothek ist (verhindert Duplikate). */
+    public boolean containsFile(Path file) {
+        Path gesucht = file.toAbsolutePath().normalize();
+        for (Song song : songs) {
+            if (song.file().toAbsolutePath().normalize().equals(gesucht)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
