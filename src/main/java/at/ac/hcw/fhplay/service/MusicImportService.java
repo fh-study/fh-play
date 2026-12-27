@@ -20,6 +20,8 @@ import java.util.function.Consumer;
 
 public class MusicImportService {
 
+    private final List<MediaPlayer> loadingPlayers = new java.util.ArrayList<>();
+
     public List<Path> mp3DateienAuswaehlen(Window fenster) {
         FileChooser auswahl = new FileChooser();
         auswahl.setTitle("Musikdateien auswählen");
@@ -59,6 +61,7 @@ public class MusicImportService {
         try {
             media = new Media(datei.toUri().toString());
             player = new MediaPlayer(media);
+            loadingPlayers.add(player);
         } catch (MediaException exception) {
             onError.accept(exception);
             return;
@@ -82,10 +85,13 @@ public class MusicImportService {
                     metadataValue(metadata, "artist"),
                     metadataValue(metadata, "album"),
                     duration));
-            player.dispose();
+
+                loadingPlayers.remove(player);
+                player.dispose();
         });
         player.setOnError(() -> {
             onError.accept(player.getError());
+            loadingPlayers.remove(player);
             player.dispose();
         });
     }
