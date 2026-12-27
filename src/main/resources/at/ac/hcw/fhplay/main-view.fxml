@@ -14,6 +14,7 @@
             <padding><Insets top="16" right="12" bottom="16" left="12"/></padding>
             <Label text="fh-play" styleClass="logo"/>
             <Button text="Bibliothek" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Musik importieren" maxWidth="Infinity" styleClass="nav-button" onAction="#musikImportieren"/>
             <Separator/>
             <Label text="Playlists" styleClass="section-title"/>
             <ListView fx:id="playlistList" VBox.vgrow="ALWAYS"/>

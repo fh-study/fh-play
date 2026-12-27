@@ -6,12 +6,18 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import at.ac.hcw.fhplay.service.MusicImportService;
+import java.nio.file.Path;
+import java.util.List;
+import java.io.IOException;
 
 /**
  * Controller für das Hauptfenster (main-view.fxml).
  * Bibliothek, Wiedergabe usw. kommen in eigenen Tickets dazu.
  */
 public class MainController {
+
+        private final MusicImportService musicImportService = new MusicImportService();
 
     @FXML private TableView<Song> songTable;
     @FXML private TableColumn<Song, String> titleColumn;
@@ -28,4 +34,24 @@ public class MainController {
         durationColumn.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().formattedDuration()));
         nowPlayingLabel.setText("Nichts wird abgespielt");
     }
+
+@FXML
+private void musikImportieren() {
+    Path ordner = musicImportService.ordnerAuswaehlen(
+        songTable.getScene().getWindow()
+    );
+
+    if (ordner != null) {
+        try {
+            List<Path> dateien = musicImportService.findeMp3Dateien(ordner);
+
+            for (Path datei : dateien) {
+                System.out.println(datei);
+            }
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}    
 }
