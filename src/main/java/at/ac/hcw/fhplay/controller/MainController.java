@@ -9,6 +9,7 @@ import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
+import javafx.scene.control.Slider; 
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -37,6 +38,11 @@ public class MainController {
     @FXML private TableColumn<Song, String> albumColumn;
     @FXML private TableColumn<Song, Duration> durationColumn;
     @FXML private Label nowPlayingLabel;
+    @FXML private Slider volumeSlider; 
+
+    private double lautstaerke = 0.5;
+    private boolean stumm = false; 
+
     private Consumer<Song> onPlayRequested;
 
     @FXML
@@ -70,6 +76,9 @@ public class MainController {
             return row;
         });
         nowPlayingLabel.setText("Nichts wird abgespielt");
+        volumeSlider.valueProperty().addListener((observable, oldValue, newValue) -> {
+            lautstaerke = newValue.doubleValue() / 100.0; 
+        });
     }
 
     public void setOnPlayRequested(Consumer<Song> onPlayRequested) {

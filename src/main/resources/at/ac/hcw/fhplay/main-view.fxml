@@ -46,7 +46,7 @@
             <Button text="▶"/>
             <Button text="⏭"/>
             <Slider fx:id="progressSlider" HBox.hgrow="ALWAYS"/>
-            <Slider fx:id="volumeSlider" value="80" prefWidth="100"/>
+            <Slider fx:id="volumeSlider" min="0" max="100" value="50" prefWidth="100"/>
         </HBox>
     </bottom>
 </BorderPane>
