@@ -33,4 +33,15 @@ class PlaylistTest {
         playlist.removeSong(song);
         assertEquals(0, playlist.songs().size());
     }
+
+    @Test
+    void songWirdNichtDoppeltHinzugefuegt() {
+        Playlist playlist = new Playlist("Favoriten");
+        Song song = new Song(Path.of("test.mp3"), "Titel", "Künstler", "Album", Duration.ZERO);
+
+        playlist.addSong(song);
+        playlist.addSong(song);
+
+        assertEquals(1, playlist.songs().size());
+    }
 }

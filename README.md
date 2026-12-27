@@ -16,7 +16,7 @@ Empfehlungen sind bewusst **nicht** Teil des Projekts (siehe User Story Map).
 
 ## Starten
 
-Voraussetzung: JDK 25 ist installiert. Gradle muss nicht installiert sein, der Wrapper lädt es selbst.
+Voraussetzung: JDK 25 oder neuer ist installiert. Gradle muss nicht installiert sein, der Wrapper lädt es selbst.
 
 ```bash
 ./gradlew run      # App starten (Windows: gradlew.bat run)

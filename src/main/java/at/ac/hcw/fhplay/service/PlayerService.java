@@ -10,6 +10,8 @@ import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 import javafx.util.Duration;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -26,6 +28,8 @@ public class PlayerService {
 
     /** Ein MediaPlayer gehört fest zu einer Datei, daher gibt es pro Song einen neuen. */
     private MediaPlayer mediaPlayer;
+    private final List<Song> playlistQueue = new ArrayList<>();
+    private int playlistPosition = -1;
 
     /**
      * Pausiert, wenn gerade etwas läuft. Sonst wird der ausgewählte Song gestartet
@@ -46,6 +50,24 @@ public class PlayerService {
     /** Startet den Song von Beginn an und ersetzt den bisherigen. */
     public void play(Song song) {
         unload();
+        startSong(song);
+    }
+
+    /** Startet alle Songs einer Playlist nacheinander. */
+    public void playPlaylist(List<Song> songs) {
+        if (songs == null || songs.isEmpty()) {
+            unload();
+            return;
+        }
+
+        disposeCurrentPlayer();
+        playlistQueue.clear();
+        playlistQueue.addAll(songs);
+        playlistPosition = 0;
+        startSong(playlistQueue.get(playlistPosition));
+    }
+
+    private void startSong(Song song) {
         try {
             mediaPlayer = createMediaPlayer(song);
         } catch (MediaException e) {
@@ -71,12 +93,25 @@ public class PlayerService {
 
     private MediaPlayer createMediaPlayer(Song song) {
         MediaPlayer player = new MediaPlayer(new Media(song.file().toUri().toString()));
-        player.setOnEndOfMedia(() -> rewind(player));
+        player.setOnEndOfMedia(() -> onSongEnded(player));
         player.setOnError(() -> {
             logPlaybackError(song, player.getError());
             unload();
         });
         return player;
+    }
+
+    private void onSongEnded(MediaPlayer player) {
+        if (player != mediaPlayer) {
+            return;
+        }
+        if (playlistPosition >= 0 && playlistPosition + 1 < playlistQueue.size()) {
+            playlistPosition++;
+            disposeCurrentPlayer();
+            startSong(playlistQueue.get(playlistPosition));
+        } else {
+            rewind(player);
+        }
     }
 
     /**
@@ -90,6 +125,12 @@ public class PlayerService {
 
     /** Gibt den aktuellen MediaPlayer frei, danach ist kein Song geladen. */
     private void unload() {
+        disposeCurrentPlayer();
+        playlistQueue.clear();
+        playlistPosition = -1;
+    }
+
+    private void disposeCurrentPlayer() {
         if (mediaPlayer == null) {
             return;
         }
