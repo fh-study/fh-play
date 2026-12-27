@@ -1,5 +1,6 @@
 package at.ac.hcw.fhplay.controller;
 
+import at.ac.hcw.fhplay.model.Playlist;
 import at.ac.hcw.fhplay.model.Song;
 import at.ac.hcw.fhplay.service.Library;
 import at.ac.hcw.fhplay.service.MusicImportService;
@@ -9,10 +10,12 @@ import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.MouseButton;
 import javafx.stage.Window;
 
@@ -37,6 +40,7 @@ public class MainController {
     @FXML private TableColumn<Song, String> albumColumn;
     @FXML private TableColumn<Song, Duration> durationColumn;
     @FXML private Label nowPlayingLabel;
+    @FXML private ListView<Playlist> playlistList;
     private Consumer<Song> onPlayRequested;
 
     @FXML
@@ -70,6 +74,7 @@ public class MainController {
             return row;
         });
         nowPlayingLabel.setText("Nichts wird abgespielt");
+        playlistList.setItems(library.playlists());
     }
 
     public void setOnPlayRequested(Consumer<Song> onPlayRequested) {
@@ -120,6 +125,35 @@ public class MainController {
                 alert.setContentText(datei + System.lineSeparator() + exception.getMessage());
                 alert.showAndWait();
             });
+        }
+    }
+
+    @FXML
+    private void playlistErstellen() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Neue Playlist");
+        dialog.setHeaderText("Playlist erstellen");
+        dialog.setContentText("Name:");
+
+        dialog.showAndWait().ifPresent(name -> {
+            String bereinigterName = name.trim();
+            if (bereinigterName.isEmpty()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Ungültiger Name");
+                alert.setHeaderText(null);
+                alert.setContentText("Bitte einen Namen für die Playlist eingeben.");
+                alert.showAndWait();
+                return;
+            }
+            library.addPlaylist(bereinigterName);
+        });
+    }
+
+    @FXML
+    private void playlistLoeschen() {
+        Playlist ausgewaehlt = playlistList.getSelectionModel().getSelectedItem();
+        if (ausgewaehlt != null) {
+            library.removePlaylist(ausgewaehlt);
         }
     }
 }

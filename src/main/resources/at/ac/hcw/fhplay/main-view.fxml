@@ -18,6 +18,10 @@
             <Button text="Ordner importieren" maxWidth="Infinity" styleClass="nav-button" onAction="#ordnerImportieren"/>
             <Separator/>
             <Label text="Playlists" styleClass="section-title"/>
+            <HBox spacing="8">
+                <Button text="Erstellen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistErstellen"/>
+                <Button text="Löschen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistLoeschen"/>
+            </HBox>
             <ListView fx:id="playlistList" VBox.vgrow="ALWAYS"/>
         </VBox>
     </left>
