@@ -18,6 +18,7 @@ import java.io.IOException;
 public class MainController {
 
         private final MusicImportService musicImportService = new MusicImportService();
+        private int aktuellerTitel = -1; 
 
     @FXML private TableView<Song> songTable;
     @FXML private TableColumn<Song, String> titleColumn;
@@ -53,5 +54,25 @@ private void musikImportieren() {
             e.printStackTrace();
         }
     }
-}    
+}  
+
+@FXML
+private void naechsterTitel() {
+    aktuellerTitel = songTable.getSelectionModel().getSelectedIndex(); 
+
+    if (aktuellerTitel < songTable.getItems().size() - 1) {
+        aktuellerTitel++;
+        songTable.getSelectionModel().select(aktuellerTitel);
+    }
+}  
+
+@FXML
+private void vorherigerTitel() {
+    aktuellerTitel = songTable.getSelectionModel().getSelectedIndex();
+
+    if (aktuellerTitel > 0) {
+        aktuellerTitel--;
+        songTable.getSelectionModel().select(aktuellerTitel); 
+    }
+}
 }
