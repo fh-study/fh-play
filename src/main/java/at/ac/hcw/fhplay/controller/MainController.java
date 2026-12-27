@@ -30,7 +30,6 @@ public class MainController {
 
     private final MusicImportService musicImportService = new MusicImportService();
     private final Library library = new Library();
-    private Consumer<Song> onPlayRequested;
 
     @FXML private TableView<Song> songTable;
     @FXML private TableColumn<Song, String> titleColumn;
@@ -38,6 +37,7 @@ public class MainController {
     @FXML private TableColumn<Song, String> albumColumn;
     @FXML private TableColumn<Song, Duration> durationColumn;
     @FXML private Label nowPlayingLabel;
+    private Consumer<Song> onPlayRequested;
 
     @FXML
     private void initialize() {
