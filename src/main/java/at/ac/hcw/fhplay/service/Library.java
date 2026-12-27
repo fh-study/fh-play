@@ -7,9 +7,11 @@ import javafx.collections.ObservableList;
 public class Library {
 
     private final ObservableList<Song> songs = FXCollections.observableArrayList();
+    private final ObservableList<Song> readOnlySongs = FXCollections.unmodifiableObservableList(songs);
 
+    /** Leseansicht der Songs, die Änderungen mitbekommt. Neue Songs nur über {@link #addSong(Song)}. */
     public ObservableList<Song> songs() {
-        return songs;
+        return readOnlySongs;
     }
 
     public void addSong(Song song) {
