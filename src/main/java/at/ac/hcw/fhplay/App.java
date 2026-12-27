@@ -6,8 +6,16 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class App extends Application {
+        // jaudiotagger schreibt sonst sehr viele Meldungen in die Konsole (globale Einstellung)
+    private static final Logger JAUDIOTAGGER_LOG = Logger.getLogger("org.jaudiotagger");
+    static {
+        JAUDIOTAGGER_LOG.setLevel(Level.OFF);
+    }
+
 
     @Override
     public void start(Stage stage) throws IOException {
