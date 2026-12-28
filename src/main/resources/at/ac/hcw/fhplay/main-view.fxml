@@ -53,6 +53,8 @@
             <Button text="⏮"/>
             <Button fx:id="playPauseButton" prefWidth="40" onAction="#togglePlayPause"/>
             <Button text="⏭"/>
+            <Button fx:id="shuffleButton" text="Shuffle: OFF"/>
+            <Button fx:id="repeatButton" text="Repeat: OFF"/>
             <Slider fx:id="progressSlider" HBox.hgrow="ALWAYS"/>
             <Slider fx:id="volumeSlider" value="80" prefWidth="100"/>
         </HBox>
