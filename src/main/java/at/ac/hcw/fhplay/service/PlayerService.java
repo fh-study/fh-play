@@ -25,6 +25,8 @@ public class PlayerService {
 
     private final ReadOnlyObjectWrapper<Song> currentSong = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper playing = new ReadOnlyBooleanWrapper(false);
+    private final ReadOnlyObjectWrapper<Duration> currentTime = new ReadOnlyObjectWrapper<>(Duration.ZERO);
+    private final ReadOnlyObjectWrapper<Duration> totalDuration = new ReadOnlyObjectWrapper<>(Duration.ZERO);
 
     /** Ein MediaPlayer gehört fest zu einer Datei, daher gibt es pro Song einen neuen. */
     private MediaPlayer mediaPlayer;
@@ -75,6 +77,8 @@ public class PlayerService {
             return;
         }
         currentSong.set(song);
+        currentTime.bind(mediaPlayer.currentTimeProperty());
+        totalDuration.bind(mediaPlayer.totalDurationProperty());
         playing.bind(mediaPlayer.statusProperty().isEqualTo(MediaPlayer.Status.PLAYING));
         mediaPlayer.play();
     }
@@ -85,6 +89,20 @@ public class PlayerService {
 
     public ReadOnlyBooleanProperty playingProperty() {
         return playing.getReadOnlyProperty();
+    }
+
+    public ReadOnlyObjectProperty<Duration> currentTimeProperty() {
+        return currentTime.getReadOnlyProperty();
+    }
+
+    public ReadOnlyObjectProperty<Duration> totalDurationProperty() {
+        return totalDuration.getReadOnlyProperty();
+    }
+
+    public void seek(double seconds) {
+        if (mediaPlayer != null) {
+            mediaPlayer.seek(Duration.seconds(seconds));
+        }
     }
 
     private boolean isOtherSong(Song song) {
@@ -135,6 +153,10 @@ public class PlayerService {
             return;
         }
         playing.unbind();
+        currentTime.unbind();
+        totalDuration.unbind();
+        currentTime.set(Duration.ZERO);
+        totalDuration.set(Duration.ZERO);
         playing.set(false);
         currentSong.set(null);
         mediaPlayer.dispose();

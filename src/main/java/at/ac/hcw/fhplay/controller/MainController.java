@@ -16,6 +16,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
@@ -45,32 +46,47 @@ public class MainController {
 
     private final MusicImportService musicImportService = new MusicImportService();
     private final Library library = new Library();
-        private final LibraryStorage libraryStorage = new LibraryStorage();
+    private final LibraryStorage libraryStorage = new LibraryStorage();
     private final PlayerService playerService = new PlayerService();
 
-    @FXML private TableView<Song> songTable;
-    @FXML private TableColumn<Song, String> titleColumn;
-    @FXML private TableColumn<Song, String> artistColumn;
-    @FXML private TableColumn<Song, String> albumColumn;
-    @FXML private TableColumn<Song, Duration> durationColumn;
-    @FXML private Label nowPlayingLabel;
-    @FXML private ListView<Playlist> playlistList;
-    @FXML private Button playPauseButton;
-    @FXML private Button playlistPlayButton;
-    @FXML private Button playlistRemoveSongButton;
+    @FXML
+    private TableView<Song> songTable;
+    @FXML
+    private TableColumn<Song, String> titleColumn;
+    @FXML
+    private TableColumn<Song, String> artistColumn;
+    @FXML
+    private TableColumn<Song, String> albumColumn;
+    @FXML
+    private TableColumn<Song, Duration> durationColumn;
+    @FXML
+    private Label nowPlayingLabel;
+    @FXML
+    private Slider progressSlider;
+    @FXML
+    private Label currentTimeLabel;
+    @FXML
+    private Label totalDurationLabel;
+    @FXML
+    private ListView<Playlist> playlistList;
+    @FXML
+    private Button playPauseButton;
+    @FXML
+    private Button playlistPlayButton;
+    @FXML
+    private Button playlistRemoveSongButton;
     private Consumer<Song> onPlayRequested;
 
     @FXML
     private void initialize() {
-                // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
+        // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
         libraryStorage.load().forEach(library::addSong);
         library.songs().addListener((ListChangeListener<Song>) change -> libraryStorage.save(library.songs()));
 
         titleColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().title()));
         artistColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().artist()));
         albumColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().album()));
-        durationColumn.setCellValueFactory(cell ->
-                new ReadOnlyObjectWrapper<>(cell.getValue().duration()));
+        durationColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().duration()));
         durationColumn.setCellFactory(column -> new TableCell<>() {
             @Override
             protected void updateItem(Duration duration, boolean empty) {
@@ -83,7 +99,7 @@ public class MainController {
         librarySongs.comparatorProperty().bind(songTable.comparatorProperty());
         songTable.setItems(librarySongs);
         songTable.setRowFactory(table -> {
-                        TableRow<Song> row = new TableRow<>() {
+            TableRow<Song> row = new TableRow<>() {
                 @Override
                 protected void updateItem(Song song, boolean empty) {
                     super.updateItem(song, empty);
@@ -164,7 +180,45 @@ public class MainController {
                         .and(playerService.currentSongProperty().isNull()));
         nowPlayingLabel.textProperty().bind(
                 playerService.currentSongProperty().map(Song::title).orElse("Nichts wird abgespielt"));
+        progressSlider.setMin(0);
+        progressSlider.setMax(0);
+        progressSlider.setValue(0);
+
+        playerService.totalDurationProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null && !newValue.isUnknown() && !newValue.isIndefinite()) {
+                progressSlider.setMax(newValue.toSeconds());
+            } else {
+                progressSlider.setMax(0);
+            }
+        });
+
+        playerService.currentTimeProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null && !progressSlider.isValueChanging()) {
+                progressSlider.setValue(newValue.toSeconds());
+            }
+        });
+
+        progressSlider.setOnMouseReleased(event -> {
+            playerService.seek(progressSlider.getValue());
+        });
+
+        currentTimeLabel.textProperty().bind(playerService.currentTimeProperty().map(this::formatTime));
+
+        totalDurationLabel.textProperty().bind(playerService.totalDurationProperty().map(this::formatTime));
     }
+
+    private String formatTime(javafx.util.Duration duration) {
+        if (duration == null || duration.isUnknown() || duration.isIndefinite()) {
+            return "0:00";
+        }
+
+        int seconds = (int) duration.toSeconds();
+        int minutes = seconds / 60;
+        int remainingSeconds = seconds % 60; 
+
+        return String.format("%d:%02d", minutes, remainingSeconds);
+    }
+
 
     public void setOnPlayRequested(Consumer<Song> onPlayRequested) {
         this.onPlayRequested = Objects.requireNonNull(onPlayRequested);
