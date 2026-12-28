@@ -9,6 +9,8 @@ import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 import javafx.util.Duration;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList; 
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,28 @@ public class PlayerService {
     private MediaPlayer mediaPlayer;
     private final List<Song> playlistQueue = new ArrayList<>();
     private int playlistPosition = -1;
+    private final ObservableList<Song> waitingQueue = FXCollections.observableArrayList();
+    public ObservableList<Song> getWaitingQueue() {
+        return FXCollections.unmodifiableObservableList(waitingQueue);
+    }
+
+    public void playNext(Song song) {
+        if (song != null) {
+            waitingQueue.add(0, song);
+        }
+    }
+    
+    public void addToQueue(Song song) {
+        if (song != null) {
+            waitingQueue.add(song);
+        }
+    }
+
+    public void removeFromQueue(int index) {
+        if (index >= 0 && index < waitingQueue.size()) {
+            waitingQueue.remove(index);
+        }
+    }
 
     /**
      * Pausiert, wenn gerade etwas läuft. Sonst wird der ausgewählte Song gestartet
@@ -105,6 +129,14 @@ public class PlayerService {
         if (player != mediaPlayer) {
             return;
         }
+
+        if (!waitingQueue.isEmpty()) {
+            Song nextSong = waitingQueue.remove(0);
+            disposeCurrentPlayer();
+            startSong(nextSong);
+            return;
+        }
+        
         if (playlistPosition >= 0 && playlistPosition + 1 < playlistQueue.size()) {
             playlistPosition++;
             disposeCurrentPlayer();

@@ -55,6 +55,7 @@ public class MainController {
     @FXML private TableColumn<Song, Duration> durationColumn;
     @FXML private Label nowPlayingLabel;
     @FXML private ListView<Playlist> playlistList;
+    @FXML private ListView<Song> waitingQueueList;
     @FXML private Button playPauseButton;
     @FXML private Button playlistPlayButton;
     @FXML private Button playlistRemoveSongButton;
@@ -62,6 +63,15 @@ public class MainController {
 
     @FXML
     private void initialize() {
+        waitingQueueList.setItems(playerService.getWaitingQueue());
+
+        waitingQueueList.setCellFactory(list -> new javafx.scene.control.ListCell<Song>() {
+            @Override
+            protected void updateItem(Song song, boolean empty) {
+                super.updateItem(song, empty);
+                setText(empty || song == null ? null : song.title());
+            }
+        });
                 // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
         libraryStorage.load().forEach(library::addSong);
         library.songs().addListener((ListChangeListener<Song>) change -> libraryStorage.save(library.songs()));
@@ -96,6 +106,22 @@ public class MainController {
             ContextMenu contextMenu = new ContextMenu();
             Menu playlistMenu = new Menu("Zu Playlist hinzufügen");
             contextMenu.getItems().add(playlistMenu);
+            MenuItem playNextItem = new MenuItem("Als Nächstes spielen");
+            playNextItem.setOnAction(event -> {
+                if (!row.isEmpty()) {
+                    playerService.playNext(row.getItem());
+                }
+            });
+
+            MenuItem addToQueueItem = new MenuItem("Zur Warteschlange hinzufügen");
+            addToQueueItem.setOnAction(event -> {
+                if (!row.isEmpty()) {
+                    playerService.addToQueue(row.getItem());
+                }
+            });
+
+            contextMenu.getItems().addAll(playNextItem, addToQueueItem);
+
             row.setOnContextMenuRequested(event -> {
                 playlistMenu.getItems().clear();
                 for (Playlist playlist : library.playlists()) {
@@ -265,6 +291,15 @@ public class MainController {
         Playlist ausgewaehlt = playlistList.getSelectionModel().getSelectedItem();
         if (ausgewaehlt != null && !ausgewaehlt.songs().isEmpty()) {
             playerService.playPlaylist(ausgewaehlt.songs());
+        }
+    }
+
+    @FXML
+    private void warteschlangenSongEntfernen() {
+        int index = waitingQueueList.getSelectionModel().getSelectedIndex();
+
+        if (index >= 0) {
+            playerService.removeFromQueue(index);
         }
     }
 }

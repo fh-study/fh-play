@@ -44,6 +44,22 @@
             </columns>
         </TableView>
     </center>
+    <!-- Warteschlange -->
+    <right>
+        <VBox styleClass="sidebar" spacing="8" prefWidth="240">
+            <padding>
+                <Insets top="16" right="12" bottom="16" left="12"/>
+            </padding>
+            <Label text="Warteschlange" styleClass="section-title"/>
+            <ListView fx:id="waitingQueueList" VBox.vgrow="ALWAYS">
+                <placeholder>
+                    <Label text="Warteschlange ist leer"/>
+                </placeholder>
+            </ListView>
+            <Button text="Song entfernen" maxWidth="Infinity"
+                    onAction="#warteschlangenSongEntfernen"/>
+        </VBox>
+    </right>
 
     <!-- Now-Playing-Leiste mit Steuerung -->
     <bottom>
