@@ -13,12 +13,20 @@
         <VBox styleClass="sidebar" spacing="8" prefWidth="200">
             <padding><Insets top="16" right="12" bottom="16" left="12"/></padding>
             <Label text="fh-play" styleClass="logo"/>
-            <Button text="Bibliothek" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Bibliothek" maxWidth="Infinity" styleClass="nav-button" onAction="#bibliothekAnzeigen"/>
             <Button text="MP3s hinzufügen" maxWidth="Infinity" styleClass="nav-button" onAction="#musikImportieren"/>
             <Button text="Ordner importieren" maxWidth="Infinity" styleClass="nav-button" onAction="#ordnerImportieren"/>
             <Separator/>
             <Label text="Playlists" styleClass="section-title"/>
+            <HBox spacing="8">
+                <Button text="Erstellen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistErstellen"/>
+                <Button text="Löschen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistLoeschen"/>
+            </HBox>
             <ListView fx:id="playlistList" VBox.vgrow="ALWAYS"/>
+            <HBox spacing="8">
+                <Button fx:id="playlistPlayButton" text="Abspielen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistAbspielen"/>
+                <Button fx:id="playlistRemoveSongButton" text="Song entfernen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistSongEntfernen"/>
+            </HBox>
         </VBox>
     </left>
 
