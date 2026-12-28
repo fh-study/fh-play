@@ -10,7 +10,7 @@ import at.ac.hcw.fhplay.service.PlayerService;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.ListChangeListener;
-import javafx.collections.transformation.SortedList;
+import javafx.collections.transformation.SortedList; 
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -19,6 +19,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SelectionMode; 
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -82,6 +83,7 @@ public class MainController {
         SortedList<Song> librarySongs = new SortedList<>(library.songs());
         librarySongs.comparatorProperty().bind(songTable.comparatorProperty());
         songTable.setItems(librarySongs);
+        songTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         songTable.setRowFactory(table -> {
                         TableRow<Song> row = new TableRow<>() {
                 @Override
@@ -102,9 +104,15 @@ public class MainController {
                     MenuItem item = new MenuItem(playlist.name());
                     item.setOnAction(action -> {
                         if (!row.isEmpty()) {
-                            playlist.addSong(row.getItem());
+                            List<Song> ausgewaehlteSongs = List.copyOf(songTable.getSelectionModel().getSelectedItems()
+                            );
+
+                            for (Song song : ausgewaehlteSongs) {
+                                playlist.addSong(song);
+                            }
                         }
                     });
+                    
                     playlistMenu.getItems().add(item);
                 }
                 if (library.playlists().isEmpty()) {
@@ -239,6 +247,37 @@ public class MainController {
     }
 
     @FXML
+    private void playlistUmbenennen() {
+        Playlist playlist = playlistList.getSelectionModel().getSelectedItem();
+
+        if (playlist == null) {
+            return;
+        }
+
+        TextInputDialog dialog = new TextInputDialog(playlist.name());
+        dialog.setTitle("Playlist umbenennen"); 
+        dialog.setHeaderText("Playlist umbenennen");
+        dialog.setContentText("Neuer Name:");
+
+        dialog.showAndWait().ifPresent(name -> {
+            String bereinigterName = name.trim();
+
+            if (bereinigterName.isEmpty()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Ungültiger Name");
+                alert.setHeaderText(null);
+                alert.setContentText("Bitte einen Namen für die Playlist eingeben.");
+                alert.showAndWait();
+                return;
+            }
+
+            playlist.rename(bereinigterName);
+            playlistList.refresh();
+        });
+
+    }
+
+    @FXML
     private void playlistLoeschen() {
         Playlist ausgewaehlt = playlistList.getSelectionModel().getSelectedItem();
         if (ausgewaehlt != null) {
@@ -254,9 +293,15 @@ public class MainController {
     @FXML
     private void playlistSongEntfernen() {
         Playlist ausgewaehlt = playlistList.getSelectionModel().getSelectedItem();
-        Song song = songTable.getSelectionModel().getSelectedItem();
-        if (ausgewaehlt != null && song != null) {
-            ausgewaehlt.removeSong(song);
+
+        List<Song> ausgewaehlteSongs = List.copyOf(
+            songTable.getSelectionModel().getSelectedItems()
+        );
+
+        if (ausgewaehlt != null) {
+            for (Song song : ausgewaehlteSongs) {
+                ausgewaehlt.removeSong(song);
+            }
         }
     }
 
