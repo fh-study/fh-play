@@ -64,5 +64,6 @@ src/test/java/…            JUnit-Tests
 lokal einen Ordner `music/` im Projekt-Root an und kopiert dort ein paar Songs hinein,
 z. B. lizenzfreie Musik von [Pixabay Music](https://pixabay.com/music/) oder
 [Free Music Archive](https://freemusicarchive.org/). Der Ordner und alle Audiodateien
-(`.mp3`, `.wav`, `.flac`, `.m4a`, `.ogg`) sind in der `.gitignore`. In der App wählt man
-`music/` einfach beim Import aus.
+(`.mp3`, `.wav`, `.flac`, `.m4a`, `.ogg`) sind in der `.gitignore`. In der App kann man
+einzelne oder mehrere MP3-Dateien auswählen oder einen Ordner importieren; der Ordnerimport
+findet MP3s auch in Unterordnern.

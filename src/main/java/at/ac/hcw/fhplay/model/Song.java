@@ -16,6 +16,10 @@ public record Song(Path file, String title, String artist, String album, Duratio
 
     /** Dauer im Format m:ss, z. B. 3:07. */
     public String formattedDuration() {
+        return formatDuration(duration);
+    }
+
+    public static String formatDuration(Duration duration) {
         long seconds = duration.toSeconds();
         return String.format("%d:%02d", seconds / 60, seconds % 60);
     }
