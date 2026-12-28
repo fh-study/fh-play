@@ -45,32 +45,44 @@ public class MainController {
 
     private final MusicImportService musicImportService = new MusicImportService();
     private final Library library = new Library();
-        private final LibraryStorage libraryStorage = new LibraryStorage();
+    private final LibraryStorage libraryStorage = new LibraryStorage();
+    private final LibraryStorage favoritesStorage = new LibraryStorage(LibraryStorage.FAVORITES_FILE);
     private final PlayerService playerService = new PlayerService();
 
-    @FXML private TableView<Song> songTable;
-    @FXML private TableColumn<Song, String> titleColumn;
-    @FXML private TableColumn<Song, String> artistColumn;
-    @FXML private TableColumn<Song, String> albumColumn;
-    @FXML private TableColumn<Song, Duration> durationColumn;
-    @FXML private Label nowPlayingLabel;
-    @FXML private ListView<Playlist> playlistList;
-    @FXML private Button playPauseButton;
-    @FXML private Button playlistPlayButton;
-    @FXML private Button playlistRemoveSongButton;
+    @FXML
+    private TableView<Song> songTable;
+    @FXML
+    private TableColumn<Song, String> titleColumn;
+    @FXML
+    private TableColumn<Song, String> artistColumn;
+    @FXML
+    private TableColumn<Song, String> albumColumn;
+    @FXML
+    private TableColumn<Song, Duration> durationColumn;
+    @FXML
+    private Label nowPlayingLabel;
+    @FXML
+    private ListView<Playlist> playlistList;
+    @FXML
+    private Button playPauseButton;
+    @FXML
+    private Button playlistPlayButton;
+    @FXML
+    private Button playlistRemoveSongButton;
     private Consumer<Song> onPlayRequested;
 
     @FXML
     private void initialize() {
-                // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
+        // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
         libraryStorage.load().forEach(library::addSong);
         library.songs().addListener((ListChangeListener<Song>) change -> libraryStorage.save(library.songs()));
+        favoritesStorage.load().forEach(library::addFavorite);
+        library.favoriteSongs().addListener((ListChangeListener<Song>) change -> favoritesStorage.save(library.favoriteSongs()));
 
         titleColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().title()));
         artistColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().artist()));
         albumColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().album()));
-        durationColumn.setCellValueFactory(cell ->
-                new ReadOnlyObjectWrapper<>(cell.getValue().duration()));
+        durationColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().duration()));
         durationColumn.setCellFactory(column -> new TableCell<>() {
             @Override
             protected void updateItem(Duration duration, boolean empty) {
@@ -83,7 +95,7 @@ public class MainController {
         librarySongs.comparatorProperty().bind(songTable.comparatorProperty());
         songTable.setItems(librarySongs);
         songTable.setRowFactory(table -> {
-                        TableRow<Song> row = new TableRow<>() {
+            TableRow<Song> row = new TableRow<>() {
                 @Override
                 protected void updateItem(Song song, boolean empty) {
                     super.updateItem(song, empty);
@@ -96,7 +108,25 @@ public class MainController {
             ContextMenu contextMenu = new ContextMenu();
             Menu playlistMenu = new Menu("Zu Playlist hinzufügen");
             contextMenu.getItems().add(playlistMenu);
+            MenuItem favoriteItem = new MenuItem("Zu Lieblingssongs hinzufügen");
+
+            favoriteItem.setOnAction(action -> {
+                if (!row.isEmpty()) {
+                    library.toggleFavorite(row.getItem());
+                }
+            });
+
+            contextMenu.getItems().add(favoriteItem);
+
             row.setOnContextMenuRequested(event -> {
+                favoriteItem.setDisable(row.isEmpty());
+
+                if (library.isFavorite(row.getItem())) {
+                    favoriteItem.setText("Aus Lieblingssongs entfernen");
+                } else {
+                    favoriteItem.setText("Zu Lieblingssongs hinzufügen");
+
+                }
                 playlistMenu.getItems().clear();
                 for (Playlist playlist : library.playlists()) {
                     MenuItem item = new MenuItem(playlist.name());
@@ -249,6 +279,21 @@ public class MainController {
     @FXML
     private void bibliothekAnzeigen() {
         playlistList.getSelectionModel().clearSelection();
+
+        SortedList<Song> librarySongs = new SortedList<>(library.songs());
+        librarySongs.comparatorProperty().bind(songTable.comparatorProperty());
+        songTable.setItems(librarySongs);
+        songTable.setPlaceholder(new Label("Noch keine Musik importiert"));
+    }
+
+    @FXML
+    private void lieblingssongsAnzeigen() {
+        playlistList.getSelectionModel().clearSelection();
+
+        SortedList<Song> favoriteSongs = new SortedList<>(library.favoriteSongs());
+        favoriteSongs.comparatorProperty().bind(songTable.comparatorProperty());
+        songTable.setItems(favoriteSongs);
+        songTable.setPlaceholder(new Label("Noch keine Lieblingssongs vorhanden"));
     }
 
     @FXML

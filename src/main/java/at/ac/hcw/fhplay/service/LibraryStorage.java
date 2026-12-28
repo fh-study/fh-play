@@ -23,6 +23,8 @@ public class LibraryStorage {
     public static final Path DEFAULT_FILE =
             Path.of(System.getProperty("user.home"), ".fh-play", "library.json");
 
+    public static final Path FAVORITES_FILE = Path.of(System.getProperty("user.home"), ".fh-play", "favorites.json");
+
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private final Path file;
 
