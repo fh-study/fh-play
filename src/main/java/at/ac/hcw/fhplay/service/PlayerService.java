@@ -11,6 +11,7 @@ import javafx.scene.media.MediaPlayer;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -29,7 +30,49 @@ public class PlayerService {
     /** Ein MediaPlayer gehört fest zu einer Datei, daher gibt es pro Song einen neuen. */
     private MediaPlayer mediaPlayer;
     private final List<Song> playlistQueue = new ArrayList<>();
+    private final List<Song> originalQueue = new ArrayList<>();
     private int playlistPosition = -1;
+
+    private boolean shuffleEnabled = false; 
+
+    public enum RepeatMode {
+        OFF, ALL, ONE
+    }
+
+    private RepeatMode repeatMode = RepeatMode.OFF;
+
+    public void setShuffle(boolean enabled) {
+        shuffleEnabled = enabled;
+
+        if (playlistPosition >= 0) {
+            if (shuffleEnabled) {
+                Collections.shuffle(
+                playlistQueue.subList(playlistPosition + 1, playlistQueue.size())
+            );
+    
+            } else {
+                Song current = currentSong.get();
+
+                playlistQueue.clear();
+                playlistQueue.addAll(originalQueue);
+
+                playlistPosition = playlistQueue.indexOf(current);
+            }
+        }
+    }
+    public boolean isShuffleEnabled() {
+        return shuffleEnabled;
+    }
+
+    public void setRepeatMode(RepeatMode mode) {
+        repeatMode = mode;
+    }
+
+    public RepeatMode getRepeatMode() {
+        return repeatMode; 
+    }
+
+
 
     /**
      * Pausiert, wenn gerade etwas läuft. Sonst wird der ausgewählte Song gestartet
@@ -63,6 +106,13 @@ public class PlayerService {
         disposeCurrentPlayer();
         playlistQueue.clear();
         playlistQueue.addAll(songs);
+        originalQueue.clear();
+        originalQueue.addAll(songs);
+        
+        if (shuffleEnabled) {
+            Collections.shuffle(playlistQueue);
+        }
+
         playlistPosition = 0;
         startSong(playlistQueue.get(playlistPosition));
     }
@@ -105,8 +155,26 @@ public class PlayerService {
         if (player != mediaPlayer) {
             return;
         }
+        if (repeatMode == RepeatMode.ONE) {
+            player.seek(Duration.ZERO);
+            player.play();
+            return;
+        }
         if (playlistPosition >= 0 && playlistPosition + 1 < playlistQueue.size()) {
             playlistPosition++;
+            disposeCurrentPlayer();
+            startSong(playlistQueue.get(playlistPosition));
+        } else if (repeatMode == RepeatMode.ALL && !playlistQueue.isEmpty()) {
+            
+            if (shuffleEnabled) {
+                Collections.shuffle(playlistQueue);
+
+                if (playlistQueue.size() > 1 && playlistQueue.get(0).equals(currentSong.get())) {
+                    Collections.swap(playlistQueue, 0, 1);
+                }
+            }
+
+            playlistPosition = 0; 
             disposeCurrentPlayer();
             startSong(playlistQueue.get(playlistPosition));
         } else {
@@ -127,6 +195,7 @@ public class PlayerService {
     private void unload() {
         disposeCurrentPlayer();
         playlistQueue.clear();
+        originalQueue.clear();
         playlistPosition = -1;
     }
 

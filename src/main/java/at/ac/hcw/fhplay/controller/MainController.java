@@ -56,13 +56,31 @@ public class MainController {
     @FXML private Label nowPlayingLabel;
     @FXML private ListView<Playlist> playlistList;
     @FXML private Button playPauseButton;
+    @FXML private Button shuffleButton;
+    @FXML private Button repeatButton; 
     @FXML private Button playlistPlayButton;
     @FXML private Button playlistRemoveSongButton;
     private Consumer<Song> onPlayRequested;
 
     @FXML
     private void initialize() {
-                // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
+        shuffleButton.setOnAction(event -> {
+            boolean enabled = !playerService.isShuffleEnabled();
+            playerService.setShuffle(enabled);
+            shuffleButton.setText(enabled ? "Shuffle: ON" : "Shuffle: OFF");
+        });
+
+        repeatButton.setOnAction(event -> {
+            switch (playerService.getRepeatMode()) {
+                case OFF -> playerService.setRepeatMode(PlayerService.RepeatMode.ALL);
+                case ALL -> playerService.setRepeatMode(PlayerService.RepeatMode.ONE);
+                case ONE -> playerService.setRepeatMode(PlayerService.RepeatMode.OFF);
+            }
+
+            repeatButton.setText("Repeat: " + playerService.getRepeatMode());
+        });
+
+        // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
         libraryStorage.load().forEach(library::addSong);
         library.songs().addListener((ListChangeListener<Song>) change -> libraryStorage.save(library.songs()));
 
