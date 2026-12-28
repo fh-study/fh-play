@@ -53,7 +53,9 @@
             <Button text="⏮"/>
             <Button fx:id="playPauseButton" prefWidth="40" onAction="#togglePlayPause"/>
             <Button text="⏭"/>
+            <Label fx:id="currentTimeLabel" text="0:00"/>
             <Slider fx:id="progressSlider" HBox.hgrow="ALWAYS"/>
+            <Label fx:id="totalDurationLabel" text="0:00"/>
             <Slider fx:id="volumeSlider" value="80" prefWidth="100"/>
         </HBox>
     </bottom>
