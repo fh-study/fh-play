@@ -16,6 +16,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
@@ -56,6 +57,8 @@ public class MainController {
     @FXML private Label nowPlayingLabel;
     @FXML private ListView<Playlist> playlistList;
     @FXML private Button playPauseButton;
+        @FXML private Slider progressSlider;
+    @FXML private Label timeLabel;
     @FXML private Button playlistPlayButton;
     @FXML private Button playlistRemoveSongButton;
     private Consumer<Song> onPlayRequested;
@@ -128,6 +131,7 @@ public class MainController {
             return row;
         });
         bindPlayerControls();
+        bindProgress();
         playlistList.setItems(library.playlists());
         playlistList.getSelectionModel().selectedItemProperty().addListener(
                 (observable, altePlaylist, neuePlaylist) -> {
@@ -148,6 +152,42 @@ public class MainController {
         playlistRemoveSongButton.disableProperty().bind(
                 playlistList.getSelectionModel().selectedItemProperty().isNull()
                         .or(songTable.getSelectionModel().selectedItemProperty().isNull()));
+    }
+
+    /** Fortschrittsleiste und Zeitanzeige folgen dem PlayerService; Klicken oder Ziehen spult. */
+    private void bindProgress() {
+        progressSlider.setMin(0);
+        progressSlider.setMax(1);
+        progressSlider.setValue(0);
+
+        playerService.totalDurationProperty().addListener((obs, alt, neu) -> {
+            double sekunden = (neu == null || neu.isUnknown() || neu.isIndefinite()) ? 0 : neu.toSeconds();
+            progressSlider.setMax(Math.max(sekunden, 1));
+            zeitAnzeigeAktualisieren();
+        });
+        playerService.currentTimeProperty().addListener((obs, alt, neu) -> {
+            if (!progressSlider.isValueChanging()) {
+                progressSlider.setValue(neu == null ? 0 : neu.toSeconds());
+            }
+            zeitAnzeigeAktualisieren();
+        });
+
+        // Ziehen: beim Loslassen an die neue Stelle springen
+        progressSlider.valueChangingProperty().addListener((obs, alt, ziehtGerade) -> {
+            if (!ziehtGerade) {
+                playerService.seek(javafx.util.Duration.seconds(progressSlider.getValue()));
+            }
+        });
+        // Klicken: sofort an die Stelle springen
+        progressSlider.setOnMouseReleased(event ->
+                playerService.seek(javafx.util.Duration.seconds(progressSlider.getValue())));
+
+        progressSlider.disableProperty().bind(playerService.currentSongProperty().isNull());
+    }
+
+    private void zeitAnzeigeAktualisieren() {
+        timeLabel.setText(PlayerService.formatZeit(playerService.currentTimeProperty().get())
+                + " / " + PlayerService.formatZeit(playerService.totalDurationProperty().get()));
     }
 
     @FXML
