@@ -44,6 +44,7 @@ public class MainController {
 
     private static final String PLAY_SYMBOL = "▶";
     private static final String PAUSE_SYMBOL = "⏸";
+    private static final int HUNDRED = 100;
 
     private final MusicImportService musicImportService = new MusicImportService();
     private final Library library = new Library();
@@ -133,7 +134,7 @@ public class MainController {
             return row;
         });
         volumeSlider.valueProperty().addListener((observable, oldValue, newValue) -> {
-            playerService.setVolume(newValue.doubleValue() / 100.0);
+            playerService.setVolume(newValue.doubleValue() / HUNDRED);
         });
         muteButton.selectedProperty().addListener((observable, oldValue, newValue) -> {
             playerService.setMute(newValue);
