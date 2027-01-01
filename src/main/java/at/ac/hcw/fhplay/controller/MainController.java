@@ -48,6 +48,7 @@ public class MainController {
     private final Library library = new Library();
         private final LibraryStorage libraryStorage = new LibraryStorage();
     private final PlayerService playerService = new PlayerService();
+    private int aktuellerTitel = -1;
 
     @FXML private TableView<Song> songTable;
     @FXML private TableColumn<Song, String> titleColumn;
@@ -124,7 +125,7 @@ public class MainController {
                     if (onPlayRequested != null) {
                         onPlayRequested.accept(row.getItem());
                     } else {
-                        playerService.play(row.getItem());
+                        playerService.playFromList(songTable.getItems(), row.getIndex());
                     }
                 }
             });
@@ -192,7 +193,23 @@ public class MainController {
 
     @FXML
     private void togglePlayPause() {
-        playerService.togglePlayPause(songTable.getSelectionModel().getSelectedItem());
+        Song selectedSong = songTable.getSelectionModel().getSelectedItem();
+
+        if (!playerService.playingProperty().get() && selectedSong != null && !selectedSong.equals(playerService.currentSongProperty().get())) {
+            playerService.playFromList(songTable.getItems(), songTable.getSelectionModel().getSelectedIndex());
+        } else {
+            playerService.togglePlayPause(selectedSong);
+        }
+    }
+
+    @FXML
+    private void naechsterTitel() {
+        playerService.nextSong();
+    }
+
+    @FXML
+    private void vorherigerTitel() {
+        playerService.previousSong();
     }
 
     /** Leiste folgt dem PlayerService, statt den Zustand selbst mitzuführen. */
