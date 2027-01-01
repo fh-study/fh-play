@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+
 /** Speichert die Bibliothek als JSON-Datei und lädt sie beim Start wieder. */
 public class LibraryStorage {
 
@@ -74,7 +75,56 @@ public class LibraryStorage {
         }
     }
 
-    /** true, wenn die Audiodatei des Songs gelöscht oder verschoben wurde. */
+        /** Merkt sich die importierten Musikordner (folders.json neben library.json). */
+    public void saveFolders(List<Path> folders) {
+        List<String> entries = new ArrayList<>();
+        for (Path folder : folders) {
+            entries.add(folder.toString());
+        }
+        Path foldersFile = file.resolveSibling("folders.json");
+        try {
+            Path parent = foldersFile.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Files.writeString(foldersFile, gson.toJson(entries), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOG.log(Level.WARNING, "Ordnerliste konnte nicht gespeichert werden: " + foldersFile, e);
+        }
+    }
+
+    /** Liest die gemerkten Musikordner. Fehlt die Datei oder ist sie defekt, kommt eine leere Liste zurück. */
+    public List<Path> loadFolders() {
+        Path foldersFile = file.resolveSibling("folders.json");
+        if (!Files.exists(foldersFile)) {
+            return List.of();
+        }
+        try {
+            String json = Files.readString(foldersFile, StandardCharsets.UTF_8);
+            List<String> entries = gson.fromJson(json, new TypeToken<List<String>>() {}.getType());
+            if (entries == null) {
+                return List.of();
+            }
+            List<Path> folders = new ArrayList<>();
+            for (String entry : entries) {
+                folders.add(Path.of(entry));
+            }
+            return folders;
+        } catch (IOException | RuntimeException e) {
+            LOG.log(Level.WARNING, "Ordnerliste konnte nicht geladen werden: " + foldersFile, e);
+            return List.of();
+        }
+    }
+    
+    
+        /** Merkt sich einen weiteren Musikordner (ohne doppelte Einträge). */
+    public void addFolder(Path ordner) {
+        List<Path> folders = new ArrayList<>(loadFolders());
+        if (!folders.contains(ordner)) {
+            folders.add(ordner);
+            saveFolders(folders);
+        }
+    }/** true, wenn die Audiodatei des Songs gelöscht oder verschoben wurde. */
     public static boolean dateiFehlt(Song song) {
         return !Files.exists(song.file());
     }

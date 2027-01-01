@@ -13,12 +13,19 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class MusicImportService {
+
+    
+    private static final Logger LOG = Logger.getLogger(MusicImportService.class.getName());
+
 
     public List<Path> mp3DateienAuswaehlen(Window fenster) {
         FileChooser auswahl = new FileChooser();
@@ -49,7 +56,22 @@ public class MusicImportService {
         }
     }
 
-    private boolean istMp3Datei(Path datei) {
+       /** Sucht MP3-Dateien in mehreren Ordnern; fehlende oder unlesbare Ordner werden übersprungen. */
+    public List<Path> findeMp3DateienInOrdnern(List<Path> ordnerListe) {
+        List<Path> gefunden = new ArrayList<>();
+        for (Path ordner : ordnerListe) {
+            if (!Files.isDirectory(ordner)) {
+                continue; // Ordner wurde gelöscht oder verschoben
+            }
+            try {
+                gefunden.addAll(findeMp3Dateien(ordner));
+            } catch (IOException exception) {
+                LOG.log(Level.WARNING, "Ordner konnte nicht geprüft werden: " + ordner, exception);
+            }
+        }
+        return gefunden;
+    }
+     private boolean istMp3Datei(Path datei) {
         return datei.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp3");
     }
 

@@ -68,6 +68,8 @@ public class MainController {
                 // gespeicherte Bibliothek laden und ab jetzt bei jeder Änderung speichern
         libraryStorage.load().forEach(library::addSong);
         library.songs().addListener((ListChangeListener<Song>) change -> libraryStorage.save(library.songs()));
+                // gemerkte Ordner auf neue Dateien prüfen (ohne Duplikate)
+        importSongs(musicImportService.findeMp3DateienInOrdnern(libraryStorage.loadFolders()));
 
         titleColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().title()));
         artistColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().artist()));
@@ -224,6 +226,7 @@ public class MainController {
         if (ordner == null) {
             return;
         }
+                libraryStorage.addFolder(ordner); // Ordner merken für den nächsten Start
 
         try {
             List<Path> dateien = musicImportService.findeMp3Dateien(ordner);
@@ -247,7 +250,14 @@ public class MainController {
 
     private void importSongs(List<Path> dateien) {
         for (Path datei : dateien) {
-            musicImportService.ladeSong(datei, library::addSong, exception -> {
+                        if (library.containsFile(datei)) {
+                continue; // schon in der Bibliothek -> kein Duplikat
+            }
+            musicImportService.ladeSong(datei, song -> {
+                if (!library.containsFile(song.file())) {
+                    library.addSong(song);
+                }
+            }, exception -> {
                 Alert alert = new Alert(Alert.AlertType.ERROR);
                 alert.setTitle("Import fehlgeschlagen");
                 alert.setHeaderText("MP3-Datei konnte nicht geladen werden");
