@@ -17,6 +17,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
@@ -43,6 +44,7 @@ public class MainController {
 
     private static final String PLAY_SYMBOL = "▶";
     private static final String PAUSE_SYMBOL = "⏸";
+    private static final int HUNDRED = 100;
 
     private final MusicImportService musicImportService = new MusicImportService();
     private final Library library = new Library();
@@ -56,6 +58,9 @@ public class MainController {
     @FXML private TableColumn<Song, String> albumColumn;
     @FXML private TableColumn<Song, Duration> durationColumn;
     @FXML private Label nowPlayingLabel;
+    @FXML private Slider volumeSlider;
+    @FXML private ToggleButton muteButton;
+
     @FXML private ListView<Playlist> playlistList;
     @FXML private Button playPauseButton;
         @FXML private Slider progressSlider;
@@ -131,6 +136,13 @@ public class MainController {
             });
             return row;
         });
+        volumeSlider.valueProperty().addListener((observable, oldValue, newValue) -> {
+            playerService.setVolume(newValue.doubleValue() / HUNDRED);
+        });
+        muteButton.selectedProperty().addListener((observable, oldValue, newValue) -> {
+            playerService.setMute(newValue);
+            muteButton.setText(newValue ? "🔇" : "🔊");
+    });
         bindPlayerControls();
         bindProgress();
         playlistList.setItems(library.playlists());

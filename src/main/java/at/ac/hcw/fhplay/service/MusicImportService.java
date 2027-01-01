@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,7 +21,7 @@ import java.util.function.Consumer;
 
 public class MusicImportService {
 
-    private final List<MediaPlayer> loadingPlayers = new java.util.ArrayList<>();
+    private final List<MediaPlayer> loadingPlayers = new ArrayList<>();
 
     public List<Path> mp3DateienAuswaehlen(Window fenster) {
         FileChooser auswahl = new FileChooser();

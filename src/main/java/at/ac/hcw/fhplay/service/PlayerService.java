@@ -30,6 +30,24 @@ public class PlayerService {
 
     /** Ein MediaPlayer gehört fest zu einer Datei, daher gibt es pro Song einen neuen. */
     private MediaPlayer mediaPlayer;
+    private double lautstaerke = 0.5;
+    private boolean stumm = false;
+
+    public void setVolume(double volume) {
+        lautstaerke = volume;
+
+        if (mediaPlayer != null) {
+            mediaPlayer.setVolume(lautstaerke);
+        }
+    }
+
+    public void setMute(boolean mute) {
+        stumm = mute;
+
+        if (mediaPlayer != null) {
+            mediaPlayer.setMute(stumm);
+        }
+    }
     private final List<Song> playlistQueue = new ArrayList<>();
     private int playlistPosition = -1;
 
@@ -132,6 +150,8 @@ public class PlayerService {
 
     private MediaPlayer createMediaPlayer(Song song) {
         MediaPlayer player = new MediaPlayer(new Media(song.file().toUri().toString()));
+        player.setVolume(lautstaerke);
+        player.setMute(stumm);
         player.setOnEndOfMedia(() -> onSongEnded(player));
         player.setOnError(() -> {
             logPlaybackError(song, player.getError());

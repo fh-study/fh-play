@@ -54,7 +54,8 @@
             <Button fx:id="playPauseButton" prefWidth="40" onAction="#togglePlayPause"/>
             <Button text="⏭" onAction="#naechsterTitel"/>
             <Slider fx:id="progressSlider" HBox.hgrow="ALWAYS"/>
-            <Slider fx:id="volumeSlider" value="80" prefWidth="100"/>
+            <Slider fx:id="volumeSlider" min="0" max="100" value="50" prefWidth="100"/>
+            <ToggleButton fx:id="muteButton" text="🔊"/>
                         <Label fx:id="timeLabel" text="0:00 / 0:00" minWidth="90"/>
         </HBox>
     </bottom>
