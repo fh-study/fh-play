@@ -73,6 +73,18 @@ public class PlayerService {
         startSong(song);
     }
 
+    public void playFromList(List<Song> songs, int position) {
+        if (songs == null || position < 0 || position >= songs.size()) {
+            return;
+        }
+
+        disposeCurrentPlayer();
+        playlistQueue.clear();
+        playlistQueue.addAll(songs);
+        playlistPosition = position;
+        startSong(playlistQueue.get(playlistPosition));
+    }
+
     /** Startet alle Songs einer Playlist nacheinander. */
     public void playPlaylist(List<Song> songs) {
         if (songs == null || songs.isEmpty()) {
@@ -158,6 +170,22 @@ public class PlayerService {
             startSong(playlistQueue.get(playlistPosition));
         } else {
             rewind(player);
+        }
+    }
+
+    public void nextSong() {
+        if (playlistPosition >= 0 && playlistPosition + 1 < playlistQueue.size()) {
+            playlistPosition++;
+            disposeCurrentPlayer();
+            startSong(playlistQueue.get(playlistPosition));
+        }
+    }
+
+    public void previousSong() {
+        if (playlistPosition > 0) {
+            playlistPosition--;
+            disposeCurrentPlayer();
+            startSong(playlistQueue.get(playlistPosition));
         }
     }
 
