@@ -25,6 +25,8 @@ public class PlayerService {
 
     private final ReadOnlyObjectWrapper<Song> currentSong = new ReadOnlyObjectWrapper<>();
     private final ReadOnlyBooleanWrapper playing = new ReadOnlyBooleanWrapper(false);
+        private final ReadOnlyObjectWrapper<Duration> currentTime = new ReadOnlyObjectWrapper<>(Duration.ZERO);
+    private final ReadOnlyObjectWrapper<Duration> totalDuration = new ReadOnlyObjectWrapper<>(Duration.ZERO);
 
     /** Ein MediaPlayer gehört fest zu einer Datei, daher gibt es pro Song einen neuen. */
     private MediaPlayer mediaPlayer;
@@ -94,6 +96,8 @@ public class PlayerService {
         }
         currentSong.set(song);
         playing.bind(mediaPlayer.statusProperty().isEqualTo(MediaPlayer.Status.PLAYING));
+                currentTime.bind(mediaPlayer.currentTimeProperty());
+        totalDuration.bind(mediaPlayer.totalDurationProperty());
         mediaPlayer.play();
     }
 
@@ -105,7 +109,30 @@ public class PlayerService {
         return playing.getReadOnlyProperty();
     }
 
-    private boolean isOtherSong(Song song) {
+       public ReadOnlyObjectProperty<Duration> currentTimeProperty() {
+        return currentTime.getReadOnlyProperty();
+    }
+
+    public ReadOnlyObjectProperty<Duration> totalDurationProperty() {
+        return totalDuration.getReadOnlyProperty();
+    }
+
+    /** Springt an eine Stelle im aktuellen Song (Spulen). Ohne geladenen Song passiert nichts. */
+    public void seek(Duration position) {
+        if (mediaPlayer != null && position != null) {
+            mediaPlayer.seek(position);
+        }
+    }
+
+    /** Zeit im Format m:ss, z. B. 1:23. Unbekannte Zeiten werden als 0:00 angezeigt. */
+    public static String formatZeit(Duration zeit) {
+        if (zeit == null || zeit.isUnknown() || zeit.isIndefinite() || zeit.lessThan(Duration.ZERO)) {
+            return "0:00";
+        }
+        long sekunden = (long) zeit.toSeconds();
+        return String.format("%d:%02d", sekunden / 60, sekunden % 60);
+    }
+     private boolean isOtherSong(Song song) {
         return song != null && !song.equals(currentSong.get());
     }
 
@@ -156,6 +183,10 @@ public class PlayerService {
         }
         playing.unbind();
         playing.set(false);
+                currentTime.unbind();
+        currentTime.set(Duration.ZERO);
+        totalDuration.unbind();
+        totalDuration.set(Duration.ZERO);
         currentSong.set(null);
         mediaPlayer.dispose();
         mediaPlayer = null;
