@@ -86,7 +86,8 @@ public class MusicImportService {
                     metadataValue(metadata, "artist"),
                     metadataValue(metadata, "album"),
                     duration,
-                    trackNumber(metadata)));
+                    trackNumber(metadata),
+                    metadataValue(metadata, "genre")));
             loadingPlayers.remove(player);
             player.dispose();
         });

@@ -12,12 +12,19 @@ import java.time.Duration;
  * @param album    Album, kann leer sein
  * @param duration    Länge des Songs
  * @param trackNumber Nummer des Titels im Album (0 = unbekannt)
+ * @param genre       Genre, kann leer sein
  */
-public record Song(Path file, String title, String artist, String album, Duration duration, int trackNumber) {
+public record Song(Path file, String title, String artist, String album, Duration duration, int trackNumber,
+        String genre) {
 
-    /** Song ohne bekannte Tracknummer. */
+    /** Song ohne bekannte Tracknummer und ohne Genre. */
     public Song(Path file, String title, String artist, String album, Duration duration) {
-        this(file, title, artist, album, duration, 0);
+        this(file, title, artist, album, duration, 0, "");
+    }
+
+    /** Song ohne Genre. */
+    public Song(Path file, String title, String artist, String album, Duration duration, int trackNumber) {
+        this(file, title, artist, album, duration, trackNumber, "");
     }
 
     /** Dauer im Format m:ss, z. B. 3:07. */

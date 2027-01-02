@@ -3,6 +3,7 @@ package at.ac.hcw.fhplay.controller;
 import at.ac.hcw.fhplay.model.Playlist;
 import at.ac.hcw.fhplay.model.Song;
 import at.ac.hcw.fhplay.service.AlbumService;
+import at.ac.hcw.fhplay.service.GenreFilter;
 import at.ac.hcw.fhplay.service.Library;
 import at.ac.hcw.fhplay.service.LibraryStorage;
 
@@ -19,13 +20,16 @@ import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -39,8 +43,10 @@ import javafx.stage.Window;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -60,6 +66,9 @@ public class MainController {
 
     @FXML private TableView<Song> songTable;
     @FXML private TextField searchField;
+    @FXML private MenuButton genreFilterButton;
+    /** Im Genre-Filter angehakte Genres; leer = alle Genres. */
+    private final Set<String> ausgewaehlteGenres = new HashSet<>();
     @FXML private TableColumn<Song, String> titleColumn;
     @FXML private TableColumn<Song, String> artistColumn;
     @FXML private TableColumn<Song, String> albumColumn;
@@ -176,6 +185,49 @@ public class MainController {
                 playlistList.getSelectionModel().selectedItemProperty().isNull()
                         .or(songTable.getSelectionModel().selectedItemProperty().isNull()));
         bindAlben();
+        bindGenreFilter();
+    }
+
+    /** Genre-Filter: Menü mit allen Genres zum Anhaken (mehrere gleichzeitig möglich). */
+    private void bindGenreFilter() {
+        genresAktualisieren();
+        library.songs().addListener((ListChangeListener<Song>) change -> genresAktualisieren());
+    }
+
+    /** Baut das Genre-Menü neu auf, z. B. nach einem Import; angehakte Genres bleiben angehakt. */
+    private void genresAktualisieren() {
+        List<String> genres = GenreFilter.genres(library.songs());
+        ausgewaehlteGenres.retainAll(genres);
+
+        MenuItem alle = new MenuItem("Alle Genres");
+        alle.setOnAction(event -> {
+            ausgewaehlteGenres.clear();
+            genresAktualisieren();
+            sucheAnwenden();
+        });
+        genreFilterButton.getItems().setAll(alle, new SeparatorMenuItem());
+
+        for (String genre : genres) {
+            CheckMenuItem item = new CheckMenuItem(genre);
+            item.setSelected(ausgewaehlteGenres.contains(genre));
+            item.setOnAction(event -> {
+                if (item.isSelected()) {
+                    ausgewaehlteGenres.add(genre);
+                } else {
+                    ausgewaehlteGenres.remove(genre);
+                }
+                genreButtonTextAktualisieren();
+                sucheAnwenden();
+            });
+            genreFilterButton.getItems().add(item);
+        }
+        genreButtonTextAktualisieren();
+    }
+
+    private void genreButtonTextAktualisieren() {
+        genreFilterButton.setText(ausgewaehlteGenres.isEmpty()
+                ? "Genre"
+                : "Genre (" + ausgewaehlteGenres.size() + ")");
     }
 
     /** Album-Ansicht: Liste aller Alben; Klick zeigt die Songs des Albums in Track-Reihenfolge. */
@@ -228,10 +280,15 @@ public class MainController {
     /** Filtert die Tabelle während der Eingabe; zeigt einen Hinweis, wenn nichts gefunden wird. */
     private void sucheAnwenden() {
         String suchtext = searchField.getText();
-        angezeigteSongs.setPredicate(song -> SongSearch.passt(song, suchtext));
-        leerHinweis.setText(SongSearch.istLeer(suchtext)
-                ? leerText
-                : "Keine Songs gefunden für „" + suchtext.trim() + "“");
+        Set<String> genres = Set.copyOf(ausgewaehlteGenres);
+        angezeigteSongs.setPredicate(song -> SongSearch.passt(song, suchtext) && GenreFilter.passt(song, genres));
+        if (!SongSearch.istLeer(suchtext)) {
+            leerHinweis.setText("Keine Songs gefunden für „" + suchtext.trim() + "“");
+        } else if (!genres.isEmpty()) {
+            leerHinweis.setText("Keine Songs im ausgewählten Genre");
+        } else {
+            leerHinweis.setText(leerText);
+        }
     }
 
     /** Fortschrittsleiste und Zeitanzeige folgen dem PlayerService; Klicken oder Ziehen spult. */
