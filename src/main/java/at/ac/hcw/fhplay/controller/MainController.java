@@ -2,6 +2,7 @@ package at.ac.hcw.fhplay.controller;
 
 import at.ac.hcw.fhplay.model.Playlist;
 import at.ac.hcw.fhplay.model.Song;
+import at.ac.hcw.fhplay.service.AlbumService;
 import at.ac.hcw.fhplay.service.Library;
 import at.ac.hcw.fhplay.service.LibraryStorage;
 
@@ -10,6 +11,7 @@ import at.ac.hcw.fhplay.service.PlayerService;
 import at.ac.hcw.fhplay.service.SongSearch;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -72,6 +74,9 @@ public class MainController {
     @FXML private Label timeLabel;
     @FXML private Button playlistPlayButton;
     @FXML private Button playlistRemoveSongButton;
+    @FXML private ListView<String> albumList;
+    @FXML private Button albumPlayButton;
+    private final ObservableList<String> albumNamen = FXCollections.observableArrayList();
     private Consumer<Song> onPlayRequested;
 
     /** Aktuell angezeigte Songs (Bibliothek oder Playlist), gefiltert durch das Suchfeld. */
@@ -161,6 +166,7 @@ public class MainController {
                     if (neuePlaylist == null) {
                         zeigeSongs(library.songs(), "Noch keine Musik importiert");
                     } else {
+                        albumList.getSelectionModel().clearSelection();
                         zeigeSongs(neuePlaylist.songs(), "Noch keine Songs in dieser Playlist");
                     }
                 });
@@ -169,6 +175,44 @@ public class MainController {
         playlistRemoveSongButton.disableProperty().bind(
                 playlistList.getSelectionModel().selectedItemProperty().isNull()
                         .or(songTable.getSelectionModel().selectedItemProperty().isNull()));
+        bindAlben();
+    }
+
+    /** Album-Ansicht: Liste aller Alben; Klick zeigt die Songs des Albums in Track-Reihenfolge. */
+    private void bindAlben() {
+        albumList.setItems(albumNamen);
+        albenAktualisieren();
+        library.songs().addListener((ListChangeListener<Song>) change -> albenAktualisieren());
+        albumList.getSelectionModel().selectedItemProperty().addListener((obs, altesAlbum, album) -> {
+            if (album != null) {
+                playlistList.getSelectionModel().clearSelection();
+                songTable.getSortOrder().clear(); // Track-Reihenfolge statt Spaltensortierung
+                zeigeSongs(FXCollections.observableArrayList(AlbumService.songsVonAlbum(library.songs(), album)),
+                        "Keine Songs in diesem Album");
+            }
+        });
+        albumPlayButton.disableProperty().bind(albumList.getSelectionModel().selectedItemProperty().isNull());
+    }
+
+    /** Baut die Albumliste neu auf, z. B. nach einem Import; die Auswahl bleibt erhalten. */
+    private void albenAktualisieren() {
+        String ausgewaehlt = albumList.getSelectionModel().getSelectedItem();
+        albumNamen.setAll(AlbumService.alben(library.songs()));
+        if (ausgewaehlt != null && albumNamen.contains(ausgewaehlt)) {
+            albumList.getSelectionModel().select(ausgewaehlt);
+        }
+    }
+
+    /** Spielt das ausgewählte Album komplett in Track-Reihenfolge ab. */
+    @FXML
+    private void albumAbspielen() {
+        String album = albumList.getSelectionModel().getSelectedItem();
+        if (album != null) {
+            List<Song> songs = AlbumService.songsVonAlbum(library.songs(), album);
+            if (!songs.isEmpty()) {
+                playerService.playPlaylist(songs);
+            }
+        }
     }
 
     /** Zeigt die Songs in der Tabelle an: gefiltert durch die Suche, sortierbar per Spaltenklick. */
@@ -340,7 +384,9 @@ public class MainController {
 
     @FXML
     private void bibliothekAnzeigen() {
+        albumList.getSelectionModel().clearSelection();
         playlistList.getSelectionModel().clearSelection();
+        zeigeSongs(library.songs(), "Noch keine Musik importiert");
     }
 
     @FXML

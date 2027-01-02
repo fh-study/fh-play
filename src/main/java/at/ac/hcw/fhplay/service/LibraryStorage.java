@@ -80,15 +80,16 @@ public class LibraryStorage {
     }
 
     /** So steht ein Song in der JSON-Datei (nur einfache Typen). */
-    private record SongEntry(String file, String title, String artist, String album, long durationMillis) {
+    private record SongEntry(String file, String title, String artist, String album, long durationMillis,
+            int trackNumber) {
 
         static SongEntry from(Song song) {
             return new SongEntry(song.file().toString(), song.title(), song.artist(), song.album(),
-                    song.duration().toMillis());
+                    song.duration().toMillis(), song.trackNumber());
         }
 
         Song toSong() {
-            return new Song(Path.of(file), title, artist, album, Duration.ofMillis(durationMillis));
+            return new Song(Path.of(file), title, artist, album, Duration.ofMillis(durationMillis), trackNumber);
         }
     }
 }

@@ -27,6 +27,10 @@
                 <Button fx:id="playlistPlayButton" text="Abspielen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistAbspielen"/>
                 <Button fx:id="playlistRemoveSongButton" text="Song entfernen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistSongEntfernen"/>
             </HBox>
+            <Separator/>
+            <Label text="Alben" styleClass="section-title"/>
+            <ListView fx:id="albumList" VBox.vgrow="ALWAYS"/>
+            <Button fx:id="albumPlayButton" text="Album abspielen" maxWidth="Infinity" onAction="#albumAbspielen"/>
         </VBox>
     </left>
 
