@@ -2,14 +2,19 @@ package at.ac.hcw.fhplay.controller;
 
 import at.ac.hcw.fhplay.model.Playlist;
 import at.ac.hcw.fhplay.model.Song;
+import at.ac.hcw.fhplay.service.AlbumService;
 import at.ac.hcw.fhplay.service.Library;
 import at.ac.hcw.fhplay.service.LibraryStorage;
 
 import at.ac.hcw.fhplay.service.MusicImportService;
 import at.ac.hcw.fhplay.service.PlayerService;
+import at.ac.hcw.fhplay.service.SongSearch;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -26,6 +31,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.MouseButton;
 import javafx.stage.Window;
@@ -53,6 +59,7 @@ public class MainController {
     private int aktuellerTitel = -1;
 
     @FXML private TableView<Song> songTable;
+    @FXML private TextField searchField;
     @FXML private TableColumn<Song, String> titleColumn;
     @FXML private TableColumn<Song, String> artistColumn;
     @FXML private TableColumn<Song, String> albumColumn;
@@ -67,7 +74,15 @@ public class MainController {
     @FXML private Label timeLabel;
     @FXML private Button playlistPlayButton;
     @FXML private Button playlistRemoveSongButton;
+    @FXML private ListView<String> albumList;
+    @FXML private Button albumPlayButton;
+    private final ObservableList<String> albumNamen = FXCollections.observableArrayList();
     private Consumer<Song> onPlayRequested;
+
+    /** Aktuell angezeigte Songs (Bibliothek oder Playlist), gefiltert durch das Suchfeld. */
+    private FilteredList<Song> angezeigteSongs;
+    private final Label leerHinweis = new Label();
+    private String leerText = "";
 
     @FXML
     private void initialize() {
@@ -88,9 +103,9 @@ public class MainController {
             }
         });
 
-        SortedList<Song> librarySongs = new SortedList<>(library.songs());
-        librarySongs.comparatorProperty().bind(songTable.comparatorProperty());
-        songTable.setItems(librarySongs);
+        songTable.setPlaceholder(leerHinweis);
+        searchField.textProperty().addListener((obs, alt, neu) -> sucheAnwenden());
+        zeigeSongs(library.songs(), "Noch keine Musik importiert");
         songTable.setRowFactory(table -> {
                         TableRow<Song> row = new TableRow<>() {
                 @Override
@@ -149,15 +164,10 @@ public class MainController {
         playlistList.getSelectionModel().selectedItemProperty().addListener(
                 (observable, altePlaylist, neuePlaylist) -> {
                     if (neuePlaylist == null) {
-                        SortedList<Song> aktuelleLibrarySongs = new SortedList<>(library.songs());
-                        aktuelleLibrarySongs.comparatorProperty().bind(songTable.comparatorProperty());
-                        songTable.setItems(aktuelleLibrarySongs);
-                        songTable.setPlaceholder(new Label("Noch keine Musik importiert"));
+                        zeigeSongs(library.songs(), "Noch keine Musik importiert");
                     } else {
-                        SortedList<Song> playlistSongs = new SortedList<>(neuePlaylist.songs());
-                        playlistSongs.comparatorProperty().bind(songTable.comparatorProperty());
-                        songTable.setItems(playlistSongs);
-                        songTable.setPlaceholder(new Label("Noch keine Songs in dieser Playlist"));
+                        albumList.getSelectionModel().clearSelection();
+                        zeigeSongs(neuePlaylist.songs(), "Noch keine Songs in dieser Playlist");
                     }
                 });
         playlistPlayButton.disableProperty().bind(
@@ -165,6 +175,63 @@ public class MainController {
         playlistRemoveSongButton.disableProperty().bind(
                 playlistList.getSelectionModel().selectedItemProperty().isNull()
                         .or(songTable.getSelectionModel().selectedItemProperty().isNull()));
+        bindAlben();
+    }
+
+    /** Album-Ansicht: Liste aller Alben; Klick zeigt die Songs des Albums in Track-Reihenfolge. */
+    private void bindAlben() {
+        albumList.setItems(albumNamen);
+        albenAktualisieren();
+        library.songs().addListener((ListChangeListener<Song>) change -> albenAktualisieren());
+        albumList.getSelectionModel().selectedItemProperty().addListener((obs, altesAlbum, album) -> {
+            if (album != null) {
+                playlistList.getSelectionModel().clearSelection();
+                songTable.getSortOrder().clear(); // Track-Reihenfolge statt Spaltensortierung
+                zeigeSongs(FXCollections.observableArrayList(AlbumService.songsVonAlbum(library.songs(), album)),
+                        "Keine Songs in diesem Album");
+            }
+        });
+        albumPlayButton.disableProperty().bind(albumList.getSelectionModel().selectedItemProperty().isNull());
+    }
+
+    /** Baut die Albumliste neu auf, z. B. nach einem Import; die Auswahl bleibt erhalten. */
+    private void albenAktualisieren() {
+        String ausgewaehlt = albumList.getSelectionModel().getSelectedItem();
+        albumNamen.setAll(AlbumService.alben(library.songs()));
+        if (ausgewaehlt != null && albumNamen.contains(ausgewaehlt)) {
+            albumList.getSelectionModel().select(ausgewaehlt);
+        }
+    }
+
+    /** Spielt das ausgewählte Album komplett in Track-Reihenfolge ab. */
+    @FXML
+    private void albumAbspielen() {
+        String album = albumList.getSelectionModel().getSelectedItem();
+        if (album != null) {
+            List<Song> songs = AlbumService.songsVonAlbum(library.songs(), album);
+            if (!songs.isEmpty()) {
+                playerService.playPlaylist(songs);
+            }
+        }
+    }
+
+    /** Zeigt die Songs in der Tabelle an: gefiltert durch die Suche, sortierbar per Spaltenklick. */
+    private void zeigeSongs(ObservableList<Song> songs, String textWennLeer) {
+        angezeigteSongs = new FilteredList<>(songs);
+        SortedList<Song> sortiert = new SortedList<>(angezeigteSongs);
+        sortiert.comparatorProperty().bind(songTable.comparatorProperty());
+        songTable.setItems(sortiert);
+        leerText = textWennLeer;
+        sucheAnwenden();
+    }
+
+    /** Filtert die Tabelle während der Eingabe; zeigt einen Hinweis, wenn nichts gefunden wird. */
+    private void sucheAnwenden() {
+        String suchtext = searchField.getText();
+        angezeigteSongs.setPredicate(song -> SongSearch.passt(song, suchtext));
+        leerHinweis.setText(SongSearch.istLeer(suchtext)
+                ? leerText
+                : "Keine Songs gefunden für „" + suchtext.trim() + "“");
     }
 
     /** Fortschrittsleiste und Zeitanzeige folgen dem PlayerService; Klicken oder Ziehen spult. */
@@ -317,7 +384,9 @@ public class MainController {
 
     @FXML
     private void bibliothekAnzeigen() {
+        albumList.getSelectionModel().clearSelection();
         playlistList.getSelectionModel().clearSelection();
+        zeigeSongs(library.songs(), "Noch keine Musik importiert");
     }
 
     @FXML

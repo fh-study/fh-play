@@ -85,7 +85,8 @@ public class MusicImportService {
                     title,
                     metadataValue(metadata, "artist"),
                     metadataValue(metadata, "album"),
-                    duration));
+                    duration,
+                    trackNumber(metadata)));
             loadingPlayers.remove(player);
             player.dispose();
         });
@@ -94,6 +95,12 @@ public class MusicImportService {
             loadingPlayers.remove(player);
             player.dispose();
         });
+    }
+
+    /** Tracknummer aus den Metadaten, 0 wenn unbekannt. */
+    private int trackNumber(Map<String, Object> metadata) {
+        Object value = metadata.get("track number");
+        return value instanceof Number nummer ? nummer.intValue() : 0;
     }
 
     private String metadataValue(Map<String, Object> metadata, String key) {

@@ -27,22 +27,30 @@
                 <Button fx:id="playlistPlayButton" text="Abspielen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistAbspielen"/>
                 <Button fx:id="playlistRemoveSongButton" text="Song entfernen" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#playlistSongEntfernen"/>
             </HBox>
+            <Separator/>
+            <Label text="Alben" styleClass="section-title"/>
+            <ListView fx:id="albumList" VBox.vgrow="ALWAYS"/>
+            <Button fx:id="albumPlayButton" text="Album abspielen" maxWidth="Infinity" onAction="#albumAbspielen"/>
         </VBox>
     </left>
 
     <!-- Titelliste -->
     <center>
-        <TableView fx:id="songTable">
-            <placeholder>
-                <Label text="Noch keine Musik importiert"/>
-            </placeholder>
-            <columns>
-                <TableColumn fx:id="titleColumn" text="Titel" prefWidth="260"/>
-                <TableColumn fx:id="artistColumn" text="Künstler" prefWidth="180"/>
-                <TableColumn fx:id="albumColumn" text="Album" prefWidth="180"/>
-                <TableColumn fx:id="durationColumn" text="Dauer" prefWidth="70"/>
-            </columns>
-        </TableView>
+        <VBox spacing="8">
+            <padding><Insets top="8" right="8" bottom="0" left="8"/></padding>
+            <TextField fx:id="searchField" promptText="Suchen nach Titel, Künstler oder Album ..."/>
+            <TableView fx:id="songTable" VBox.vgrow="ALWAYS">
+                <placeholder>
+                    <Label text="Noch keine Musik importiert"/>
+                </placeholder>
+                <columns>
+                    <TableColumn fx:id="titleColumn" text="Titel" prefWidth="260"/>
+                    <TableColumn fx:id="artistColumn" text="Künstler" prefWidth="180"/>
+                    <TableColumn fx:id="albumColumn" text="Album" prefWidth="180"/>
+                    <TableColumn fx:id="durationColumn" text="Dauer" prefWidth="70"/>
+                </columns>
+            </TableView>
+        </VBox>
     </center>
 
     <!-- Now-Playing-Leiste mit Steuerung -->
