@@ -10,7 +10,7 @@ import java.util.Objects;
  */
 public class Playlist {
 
-    private final String name;
+    private String name;
     private final ObservableList<Song> songs = FXCollections.observableArrayList();
 
     public Playlist(String name) {
@@ -22,6 +22,16 @@ public class Playlist {
 
     public String name() {
         return name;
+    }
+
+    public void rename(String newName) {
+        newName = Objects.requireNonNull(newName).trim();
+
+        if (newName.isEmpty()) {
+            throw new IllegalArgumentException("Der Playlistname darf nicht leer sein");
+        }
+
+        this.name = newName;
     }
 
     public ObservableList<Song> songs() {
